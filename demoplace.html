@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>宫斗生存测试</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--gold:#D4A574;--red:#C44536;--jade:#7BA183;
+--bg:#1A1008;--card:#2A1F12;--ink:#F2E8D9;
+--glow-gold:0 0 10px rgba(212,165,116,0.5),0 0 30px rgba(212,165,116,0.2);
+--glow-red:0 0 10px rgba(196,69,54,0.5),0 0 30px rgba(196,69,54,0.2);
+}
+html,body{height:100%;font-family:'SimSun','Noto Serif SC',serif;background:var(--bg);color:var(--ink);overflow-x:hidden}
+body{min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.page{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;padding:24px 20px;max-width:480px;margin:0 auto;animation:fadeIn .5s ease}
+.page.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+@keyframes barFill{from{width:0}to{width:var(--fill)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pixel-border{border:2px solid var(--gold);box-shadow:inset 0 0 0 1px var(--bg),inset 0 0 0 3px rgba(212,165,116,0.3)}
+.lattice-bg{position:fixed;inset:0;background-image:repeating-linear-gradient(90deg,rgba(212,165,116,0.03) 0,rgba(212,165,116,0.03) 1px,transparent 1px,transparent 60px),repeating-linear-gradient(0deg,rgba(212,165,116,0.03) 0,rgba(212,165,116,0.03) 1px,transparent 1px,transparent 60px);pointer-events:none;z-index:-1}
+.cover-pixel{font-size:72px;animation:float 3s ease-in-out infinite;margin-bottom:16px}
+.cover-title{font-size:26px;font-weight:900;color:var(--gold);text-shadow:var(--glow-gold);text-align:center;letter-spacing:4px}
+.cover-sub{text-align:center;margin:14px 0;font-size:14px;color:rgba(242,232,217,0.6);line-height:2}
+.cover-meta{font-size:12px;color:rgba(242,232,217,0.4);margin-bottom:24px}
+.cover-count{font-size:12px;color:rgba(242,232,217,0.3);margin-top:16px}
+.btn-main{width:100%;max-width:320px;padding:16px;font-size:16px;font-family:inherit;color:var(--bg);background:linear-gradient(135deg,var(--gold),#E8C496);border:none;cursor:pointer;letter-spacing:6px;font-weight:700;min-height:52px;transition:all .2s}
+.btn-main:active{transform:scale(.96);background:linear-gradient(135deg,#E8C496,var(--gold))}
+.btn-sub{width:100%;max-width:320px;padding:14px;font-size:14px;font-family:inherit;color:var(--gold);background:transparent;border:1px solid var(--gold);cursor:pointer;margin-top:12px;min-height:48px;letter-spacing:2px}
+.retry-link{margin-top:20px;font-size:12px;color:rgba(242,232,217,0.4);cursor:pointer;text-decoration:underline}
+.progress-bar{width:100%;height:3px;background:rgba(212,165,116,0.15);margin-bottom:8px;overflow:hidden}
+.progress-fill{height:100%;background:var(--gold);box-shadow:var(--glow-gold);transition:width .3s}
+.progress-text{font-size:12px;color:var(--gold);margin-bottom:28px;align-self:flex-end}
+.q-title{font-size:17px;text-align:center;line-height:1.8;margin-bottom:12px;color:var(--ink);min-height:60px}
+.q-note{font-size:11px;color:rgba(242,232,217,0.4);text-align:center;margin-bottom:24px;line-height:1.7;padding:0 8px;max-width:360px}
+.options{width:100%;display:flex;flex-direction:column;gap:10px}
+.opt-btn{width:100%;padding:14px 18px;font-size:14px;font-family:inherit;color:rgba(242,232,217,0.85);background:var(--card);border:1px solid rgba(212,165,116,0.25);cursor:pointer;text-align:left;min-height:48px;transition:all .25s;line-height:1.5}
+.opt-btn:active,.opt-btn.selected{color:var(--gold);border-color:var(--gold);box-shadow:var(--glow-gold);background:rgba(212,165,116,0.08)}
+.loading-icon{position:relative;width:120px;height:120px;display:flex;align-items:center;justify-content:center;margin-bottom:24px}
+.loading-emoji{font-size:56px;animation:float 2s ease-in-out infinite}
+.loading-ring{position:absolute;inset:0;border:2px solid rgba(212,165,116,0.3);border-top-color:var(--gold);border-radius:50%;animation:spin 2s linear infinite}
+.loading-text{font-size:14px;color:var(--gold);animation:pulse 1.5s infinite;text-align:center}
+.result-badge{font-size:12px;color:var(--red);border:1px solid var(--red);padding:4px 14px;margin-bottom:12px;letter-spacing:3px}
+.result-emoji{font-size:64px;margin:12px 0}
+.result-title{font-size:24px;color:var(--gold);text-shadow:var(--glow-gold);text-align:center;margin-bottom:4px;letter-spacing:2px}
+.result-rank{font-size:14px;color:var(--red);margin-bottom:16px}
+.result-rare{font-size:13px;color:var(--jade);margin-bottom:16px}
+.result-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:20px}
+.tag{padding:4px 12px;font-size:12px;border:1px solid var(--gold);color:var(--gold);letter-spacing:1px}
+.result-stats{width:100%;max-width:300px;margin-bottom:20px}
+.stat-row{display:flex;justify-content:space-between;align-items:center;margin:8px 0;font-size:13px}
+.stat-bar{flex:1;height:4px;background:rgba(212,165,116,0.1);margin:0 12px;position:relative;overflow:hidden}
+.stat-fill{height:100%;background:var(--gold);animation:barFill .8s ease forwards}
+.result-desc{font-size:14px;line-height:2;color:rgba(242,232,217,0.75);text-align:center;max-width:340px;margin-bottom:20px}
+.result-analysis{font-size:13px;line-height:1.8;color:rgba(242,232,217,0.55);text-align:left;max-width:340px;margin-bottom:24px;padding:16px;border:1px solid rgba(212,165,116,0.15);background:rgba(42,31,18,0.6)}
+.result-analysis strong{color:var(--gold);font-weight:normal}
+.share-card{width:100%;max-width:320px;aspect-ratio:4/5;background:linear-gradient(180deg,#1A1008 0%,#2A1F12 50%,#1A1008 100%);border:2px solid var(--gold);box-shadow:var(--glow-gold);padding:32px 24px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;margin-bottom:24px}
+.card-header{font-size:12px;color:var(--gold);letter-spacing:4px;border-bottom:1px solid rgba(212,165,116,0.3);padding-bottom:8px;width:100%;text-align:center}
+.card-emoji{font-size:56px;margin:8px 0}
+.card-title{font-size:22px;color:var(--gold);text-shadow:var(--glow-gold);text-align:center;font-weight:700;letter-spacing:2px}
+.card-rank{font-size:14px;color:var(--red);text-align:center;margin:6px 0}
+.card-data{font-size:13px;color:var(--jade);text-align:center;margin:8px 0}
+.card-desc{font-size:12px;color:rgba(242,232,217,0.5);text-align:center;line-height:1.8}
+.card-footer{font-size:12px;color:rgba(242,232,217,0.4);border-top:1px solid rgba(212,165,116,0.3);padding-top:8px;width:100%;text-align:center;letter-spacing:2px}
+.share-hint{font-size:12px;color:rgba(242,232,217,0.3);margin-top:16px;text-align:center}
+</style>
+</head>
+<body>
+<div class="lattice-bg"></div>
+<div id="app">
+<div class="page active" id="cover">
+<div class="cover-pixel">👑</div>
+<h1 class="cover-title">你在后宫能活到什么位份</h1>
+<p class="cover-sub">勾心斗角、明争暗夺、步步为营<br>测测你能晋封几品，又会以何种方式落幕</p>
+<p class="cover-meta">15 道题 · 3 分钟 · 8种结局</p>
+<button class="btn-main" onclick="startQuiz()">入 宫 接 旨</button>
+<p class="cover-count">已有 <span id="pcount">0</span> 人入宫历劫</p>
+</div>
+<div class="page" id="quiz">
+<div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+<p class="progress-text" id="progText">1/15</p>
+<h2 class="q-title" id="qTitle"></h2>
+<p class="q-note" id="qNote"></p>
+<div class="options" id="optWrap"></div>
+</div>
+<div class="page" id="loading">
+<div class="loading-icon"><div class="loading-ring"></div><span class="loading-emoji">🏮</span></div>
+<p class="loading-text" id="loadText">正在翻阅你的宫廷命格...</p>
+</div>
+<div class="page" id="result">
+<div class="result-badge" id="resBadge"></div>
+<div class="result-emoji" id="resEmoji"></div>
+<h2 class="result-title" id="resTitle"></h2>
+<p class="result-rank" id="resRank"></p>
+<p class="result-rare" id="resRare"></p>
+<div class="result-tags" id="resTags"></div>
+<div class="result-stats" id="resStats"></div>
+<p class="result-desc" id="resDesc"></p>
+<div class="result-analysis" id="resAnalysis"></div>
+<button class="btn-main" onclick="showShare()">生成宫廷手令</button>
+<p class="retry-link" onclick="location.reload()">重新入宫</p>
+</div>
+<div class="page" id="share">
+<div class="share-card" id="shareCard">
+<div class="card-header">⚜ 宫廷生存报告 ⚜</div>
+<div class="card-emoji" id="cardEmoji"></div>
+<div class="card-title" id="cardTitle"></div>
+<div class="card-rank" id="cardRank"></div>
+<div class="card-data" id="cardData"></div>
+<div class="card-desc" id="cardDesc"></div>
+<div class="card-footer">你也来测测能活到什么位份 →</div>
+</div>
+<button class="btn-main" onclick="copyLink()">复制链接邀人入宫</button>
+<button class="btn-sub" onclick="location.reload()">再测一次</button>
+<p class="share-hint">长按截图保存 · 看看闺蜜能爬到哪个位份</p>
+</div>
+</div>
+<script>
+// S=心机谋略 P=政治敏感 C=人格魅力 E=情绪管理 R=反抗精神 L=忠诚隐忍 H=隐藏女帝线
+const questions=[
+{q:"选秀入宫第一天，嬷嬷让你们自我介绍，你会？",
+note:"首因效应——人对他人的第一印象会形成认知锚点，后续信息往往被用来确认而非修正初始判断。",
+opts:[
+{t:"微微垂眸，声音不大但咬字清晰，刚好让主位听见",s:{S:2,E:1}},
+{t:"落落大方自报家门，让人记住你的出身背景",s:{P:2,C:1}},
+{t:"故意说错一句话再害羞纠正，显得无害可爱",s:{S:2,C:1,H:1}},
+{t:"安静站在队尾，先观察其他人怎么做",s:{L:2,E:1}}]},
+{q:"分配宫殿时你被分到偏远冷宫隔壁的小院落，第一反应？",
+note:"博弈论：初始资源劣势未必是坏事——低期望值反而创造更大向上空间和更少竞争压力。",
+opts:[
+{t:"很好，没人注意正好自由行动",s:{S:2,R:1}},
+{t:"去给管事太监送礼暗示想换地方",s:{P:2,S:1}},
+{t:"无所谓，收拾干净就是自己的地盘",s:{L:2,E:1}},
+{t:"记住了，以后有权一定让安排这事的人付代价",s:{R:2,H:1}}]},
+{q:"茶会上宠妃当众让你的丫鬟给她倒茶以示下马威，你？",
+note:"支配等级测试：灵长类群体中新成员必遭地位试探，回应方式直接决定后续社会位阶。",
+opts:[
+{t:"笑着让丫鬟去，同时不经意提自己娘家最近送来了好茶",s:{S:2,P:1}},
+{t:"温顺照办，暗中留意她身边人的表情反应",s:{L:2,S:1}},
+{t:"站起来亲自倒，大方说\"姐姐赏脸就好\"让她反而不好发作",s:{C:2,E:1}},
+{t:"面不改色说\"我这丫鬟手笨怕烫着姐姐\"，优雅拒绝",s:{R:2,C:1,H:1}}]},
+{q:"皇帝第一次经过你宫殿，你恰好在院中做什么最有利？",
+note:"注意力经济学：信息过载环境中，差异化信号比高强度信号更容易被捕获。",
+opts:[
+{t:"在窗边练字，假装没注意到圣驾",s:{S:2,C:1}},
+{t:"带着宫女种花浇水，营造恬淡氛围",s:{C:2,E:1}},
+{t:"恰好在做他爱吃的点心（提前打听好情报）",s:{P:2,S:1}},
+{t:"该做什么做什么，真实就是最大的武器",s:{R:1,E:2,H:1}}]},
+{q:"你偶然听到太监议论另一位嫔妃假孕争宠，你会？",
+note:"信息不对称理论：掌握他人不知你知道的信息，是博弈中最强隐性资源。",
+opts:[
+{t:"假装没听见但牢牢记住——关键时刻能救命",s:{S:2,L:1}},
+{t:"不经意提醒那位嫔妃\"最近要保重身体\"让她欠你人情",s:{P:2,C:1}},
+{t:"匿名传到皇后那里，借刀杀人不脏自己的手",s:{S:2,P:1,H:1}},
+{t:"完全不掺和，宫里的事知道越少活越久",s:{L:2,E:1}}]},
+{q:"皇后设宴考校才艺，你准备展示什么？",
+note:"信号理论：有效展示不是最华丽的，而是最难以伪装的——证明某种长期积累的真实能力。",
+opts:[
+{t:"弹曲子故意错一个音再害羞道歉——完美中的小缺陷最动人",s:{S:2,C:1}},
+{t:"展示书法或棋艺，暗示自己是才女不是花瓶",s:{P:1,R:1,H:1}},
+{t:"唱一首应景祝福曲，安全不出错又讨皇后欢心",s:{L:2,E:1}},
+{t:"送上自己做的菜，说\"才艺不如姐姐们，厨艺自小学的\"",s:{C:2,E:1}}]},
+{q:"你最信任的宫女突然被调走，临走塞纸条写\"小心身边人\"，你？",
+note:"依恋理论：安全依恋对象突然消失时的应激反应暴露核心人格类型。",
+opts:[
+{t:"立刻排查身边每个人最近的异常举动",s:{S:2,P:1}},
+{t:"不动声色，给不同人不同假消息看谁泄露",s:{S:2,H:2}},
+{t:"难过但不敢深想，加倍小心说话做事",s:{L:2,E:1}},
+{t:"想办法找到她问清楚，信息不全时不做判断",s:{P:2,E:1}}]},
+{q:"后宫流传一首暗讽你出身低微的打油诗，宫人窃窃私语，怎么破？",
+note:"社会认同威胁：污名化攻击本质是社会联盟重组——应对决定旁观者站哪边。",
+opts:[
+{t:"自己写一首更好的诗回击，才华碾压",s:{R:2,C:1}},
+{t:"找出写诗的人，不声张但让她知道你知道了",s:{S:2,P:1,H:1}},
+{t:"一笑了之，茶会上主动拿出身开玩笑变成亲和力",s:{C:2,E:1}},
+{t:"默默忍受，等位份高了这些声音自然消失",s:{L:2,E:1}}]},
+{q:"深夜路过御花园，撞见高位嫔妃密会外臣，她看到你了。你？",
+note:"纳什均衡：双方都有毁灭对方能力时，最优策略是维持恐怖平衡而非使用。",
+opts:[
+{t:"微微一笑行礼就走——什么都不说，但她知道你知道",s:{S:2,P:1,H:1}},
+{t:"次日主动请安表示什么都没看见，从此结为同盟",s:{P:2,S:1}},
+{t:"真的当作没看见，这种事沾上就是死",s:{L:2,E:1}},
+{t:"表面冷静先回去，想想怎么利用这信息自保",s:{S:1,E:2}}]},
+{q:"你怀孕了，同期另一位嫔妃也怀孕，宫中暗流涌动。生存策略？",
+note:"亲代投资理论：资源有限时同类竞争者的存在激活不同生存策略——合作或攻击取决于对方能否转化为盟友。",
+opts:[
+{t:"主动亲近对方结伴养胎，表面同盟实则监控动向",s:{S:2,P:1}},
+{t:"闭门安心养胎，减少社交降低被害风险",s:{L:2,E:1}},
+{t:"暗中让人散布对方负面消息分流圣宠",s:{S:1,P:2,H:1}},
+{t:"向太后示好求庇护，拉高保护伞等级",s:{P:2,C:1}}]},
+{q:"皇帝在你面前提起\"最近朝堂某大臣不听话\"，怎么回？",
+note:"语用学会话含义：高权力差距中看似随意的信息释放往往是精密忠诚度测试。",
+opts:[
+{t:"\"臣妾不懂朝事，陪陛下下盘棋解闷吧\"",s:{E:2,L:1}},
+{t:"适度展示你知道些内情但绝不多说",s:{P:2,S:1,H:1}},
+{t:"\"陛下英明自有定夺，臣妾信陛下\"——标准答案",s:{L:2,E:1}},
+{t:"\"后宫不得干政，但臣妾知道陛下不是来听废话的\"",s:{C:2,R:1,H:1}}]},
+{q:"贴身侍女被收买在汤药里下慢性毒，幸好你提前察觉了。如何处理？",
+note:"反脆弱理论：最优策略不是简单复原，而是利用危机反弹到更高位置。",
+opts:[
+{t:"不动声色继续喝（换了药），让幕后之人松懈暴露更多",s:{S:2,P:1,H:2}},
+{t:"立刻禀报皇帝趁机获得同情和保护",s:{P:2,C:1}},
+{t:"处置侍女但不声张，闷声加强防御",s:{L:2,E:1}},
+{t:"顺藤摸瓜查幕后人，在最合适时机一击致命",s:{S:2,R:1}}]},
+{q:"皇帝驾崩新帝年幼，太后临朝，后宫权力大洗牌。你的选择？",
+note:"权力真空理论：旧秩序崩塌时的混沌期，一步行动价值等于平时十年积累。",
+opts:[
+{t:"第一时间站队太后，新朝最需要表忠心的人",s:{P:2,L:1}},
+{t:"趁乱拉拢朝中新贵势力为将来布局",s:{S:2,P:1,H:2}},
+{t:"保护好自己的孩子，低调等局势明朗",s:{L:2,E:1}},
+{t:"趁机出宫或归隐才是上策",s:{R:2,E:1}}]},
+{q:"假设你可以选一种\"外挂\"能力带进后宫，你最想要？",
+note:"价值观排序：只能选一个的极端情境暴露核心人格——你的选择即潜意识优先级。",
+opts:[
+{t:"读心术——永远知道别人在想什么",s:{S:2,P:1}},
+{t:"绝对魅力——让所有人都忍不住对你好",s:{C:2,E:1}},
+{t:"不死之身——任何暗害都伤不了你",s:{L:2,R:1}},
+{t:"预知未来——提前三天知道即将发生的事",s:{P:1,S:1,H:2}}]},
+{q:"最终灵魂拷问：在后宫里你觉得\"赢\"的定义是什么？",
+note:"自我决定理论：核心动机分为自主性、胜任感、联结性。你对赢的定义暴露最深层心理需求。",
+opts:[
+{t:"位份最高、权力最大、无人敢惹",s:{P:2,S:1,H:2}},
+{t:"被真心爱着就够了，位份高不高无所谓",s:{C:2,E:1}},
+{t:"全身而退，带着钱和自由离开这个牢笼",s:{R:2,E:1}},
+{t:"活到最后，看着所有对手一个个退场",s:{L:2,S:1}}]}
+];
+const results={
+S:{title:"贵妃·蛇蝎美人",rank:"正一品·皇贵妃",emoji:"🐍",rare:9,
+tags:["心思缜密","步步为营","笑里藏刀","暗度陈仓"],
+stats:{心机谋略:95,政治嗅觉:78,人格魅力:60,情绪控制:85,生存指数:82},
+desc:"你是后宫中最危险的存在——不是因为手段残忍，而是没人知道你什么时候出手。你的微笑是最好的伪装，你的温柔是最致命的武器。",
+analysis:"从马基雅维利人格量表看，你属于高马基雅维利主义者：擅长策略性思考，能将情感与决策分离。核心驱动力不是恶意，而是\"绝对不能输\"的控制欲。研究表明这类人格在不确定环境中生存率最高，但代价是难以建立真正亲密的关系。",
+end:"你以贵妃之位终老，权倾后宫三十年。史书记载：'其人城府极深，喜怒不形于色，后宫莫能测也。'"},
+P:{title:"皇后·权力棋手",rank:"正一品·皇后",emoji:"♟️",rare:11,
+tags:["政治嗅觉","借力打力","结盟大师","格局辽阔"],
+stats:{心机谋略:72,政治嗅觉:95,人格魅力:70,情绪控制:80,生存指数:88},
+desc:"你不是最会撒娇的那个，但你是最懂权力运作的那个。后宫在你眼里不是后院争宠，是一盘需要精密计算的棋局。",
+analysis:"你的思维模式符合系统性思维者特征：善于识别复杂系统中的杠杆点，用最小力量撬动最大变化。政治心理学称之为'权力素养'——不是渴望权力本身，而是理解权力如何流动并顺势而为。",
+end:"你以正宫之位执掌凤印，辅佐幼帝长大成人。史书赞曰：'后贤明有度，宫政清明，实有相才。'"},
+C:{title:"淑妃·万人迷",rank:"从一品·淑妃",emoji:"🌸",rare:14,
+tags:["天然魅力","人畜无害","四两拨千斤","社交天赋"],
+stats:{心机谋略:45,政治嗅觉:55,人格魅力:95,情绪控制:78,生存指数:72},
+desc:"你最大的本事是让所有人觉得你无害——然后心甘情愿帮你。你不需要宫斗因为全宫都是你的自来水。",
+analysis:"你属于高情商-高亲和性人格，心理学称为'社交变色龙'——天生能快速读取他人情绪需求并给出恰当回应。魅力本质是'无威胁感+高回报性'的组合。短板在于过度依赖他人好感，一旦遭集体背叛会彻底崩溃。",
+end:"你一生受宠从不恃宠而骄，是后宫唯一得所有人善终祝福的人。晚年出家为尼：'宫中三十年如梦，唯窗外梅花是真。'"},
+E:{title:"德妃·情绪修行者",rank:"从一品·德妃",emoji:"🪷",rare:16,
+tags:["情绪稳定","大智若愚","内心强大","以静制动"],
+stats:{心机谋略:50,政治嗅觉:60,人格魅力:65,情绪控制:95,生存指数:85},
+desc:"后宫翻天覆地你依然安稳入睡——不是不知道危险，而是你真的有一颗强大到离谱的心脏。",
+analysis:"你展现了极高水平的心理弹性。情绪调节策略以'认知重评'为主——不是不生气，而是能快速将威胁性事件重新解释为可管理的挑战。在后宫的策略本质是'减少敌人'而非'消灭敌人'。",
+end:"你平安活到八十三岁儿孙满堂。临终前宫女问生存秘诀，你说：'别人下棋我看花，输赢与我何干呐。'"},
+L:{title:"婉仪·隐忍潜行者",rank:"正三品·婉仪",emoji:"🫧",rare:18,
+tags:["韬光养晦","滴水不漏","防御大师","时间玩家"],
+stats:{心机谋略:60,政治嗅觉:55,人格魅力:50,情绪控制:80,生存指数:90},
+desc:"你是后宫中最不起眼的存在，也是最难被消灭的存在。生存哲学：不成为任何人的目标。",
+analysis:"你的策略在演化生物学中叫'加密型生存策略'——如昆虫保护色，核心是减少被注意概率。属于内控型保守派，相信'不犯错就不会输'。高风险环境中有效，但天花板明显——永远安全也永远不会登顶。",
+end:"你在宫中度过安静一生，位份不高不低，没有大起也没有大落。史书上只有一行小字，但写的是'善终'。"},
+R:{title:"出宫人·自由飞鸟",rank:"无品阶·自请出宫",emoji:"🕊️",rare:13,
+tags:["不受束缚","看穿本质","及时止损","清醒离场"],
+stats:{心机谋略:55,政治嗅觉:50,人格魅力:65,情绪控制:72,生存指数:95},
+desc:"你是唯一看清后宫本质的人——这不是战场，是囚笼。真正的赢家不是爬到最高的人，是走出去的人。",
+analysis:"你展现了'自主定向型动机'——核心驱动力不是外部评价而是内在价值感。对权力游戏有清醒认知但选择不参与，这种'主动退出'比'被迫留下'需要更大勇气。",
+end:"你以一封家书请旨出宫。离宫那天头也不回，后来开了茶馆听故事，活得比谁都自在。"},
+LOW:{title:"答应·炮灰出局",rank:"从七品·答应（已故）",emoji:"💀",rare:19,
+tags:["心思简单","防御不足","轻信他人","天真买单"],
+stats:{心机谋略:20,政治嗅觉:25,人格魅力:55,情绪控制:40,生存指数:15},
+desc:"你太善良了，善良到不适合这个地方。你甚至不知道战争已经开始就已经出局了。",
+analysis:"你呈现典型'低防御型社交人格'：高信任、低怀疑、弱冲突回避。在正常社会是优秀品质，在零和博弈环境是致命缺陷。你的出局不代表你不好，只代表不适合这个环境。",
+end:"入宫第三个月因一杯莫名其妙的茶而'暴病身亡'。没人查没人问，名字三天后从宫册划掉。"},
+H:{title:"女帝·凤临天下",rank:"至尊·女皇帝",emoji:"🔥",rare:3,
+tags:["帝王心术","布局深远","隐忍爆发","重写规则"],
+stats:{心机谋略:92,政治嗅觉:98,人格魅力:80,情绪控制:90,生存指数:99},
+desc:"你从来不是在后宫生存——你是在等一个颠覆整个棋盘的时机。别人在棋盘上博弈，你把棋盘掀了。",
+analysis:"你是极罕见的'系统性颠覆者'——集高马基雅维利主义、高内控感、高延迟满足、强战略定力于一身。能同时在多层面运作：表面顺从规则，暗中积累资源。武则天、叶卡捷琳娜大帝都是这个类型。最可怕的不是手段，是耐心。",
+end:"太后薨逝幼帝无能，你以太妃之身临朝称制，三年后正式登基。史书：'其隐忍十年如一日，一朝破茧天地变色。'"}
+};
+let current=0,scores={S:0,P:0,C:0,E:0,R:0,L:0,H:0};
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function startQuiz(){show('quiz');renderQ()}
+function renderQ(){
+const q=questions[current];
+document.getElementById('qTitle').textContent=q.q;
+document.getElementById('qNote').textContent=q.note||'';
+document.getElementById('progText').textContent=`${current+1}/${questions.length}`;
+document.getElementById('progFill').style.width=`${(current/questions.length)*100}%`;
+const wrap=document.getElementById('optWrap');wrap.innerHTML='';
+q.opts.forEach(opt=>{const btn=document.createElement('button');btn.className='opt-btn';btn.textContent=opt.t;btn.onclick=()=>selectOpt(btn,opt.s);wrap.appendChild(btn)});
+}
+function selectOpt(btn,s){
+btn.classList.add('selected');
+document.querySelectorAll('.opt-btn').forEach(b=>b.style.pointerEvents='none');
+Object.entries(s).forEach(([k,v])=>{scores[k]=(scores[k]||0)+v});
+setTimeout(()=>{current++;if(current<questions.length){renderQ()}else{showLoading()}},400);
+}
+function showLoading(){
+show('loading');
+const texts=["正在翻阅你的宫廷命格...","解析你的心机指数...","推算你的位份走向...","书写你的后宫结局..."];
+let i=0;const iv=setInterval(()=>{i++;if(i<texts.length)document.getElementById('loadText').textContent=texts[i]},800);
+setTimeout(()=>{clearInterval(iv);showResult()},3200);
+}
+function getResultType(){
+if(scores.H>=10)return'H';
+const m={S:scores.S,P:scores.P,C:scores.C,E:scores.E,R:scores.R,L:scores.L};
+const sorted=Object.entries(m).sort((a,b)=>b[1]-a[1]);
+const total=Object.values(m).reduce((a,b)=>a+b,0);
+if(sorted[0][1]<=total*0.18)return'LOW';
+return sorted[0][0];
+}
+function showResult(){
+const type=getResultType(),r=results[type];
+document.getElementById('resBadge').textContent=type==='H'?'◆ 隐藏结局解锁 ◆':'宫廷生存报告';
+document.getElementById('resEmoji').textContent=r.emoji;
+document.getElementById('resTitle').textContent=r.title;
+document.getElementById('resRank').textContent=r.rank;
+document.getElementById('resRare').textContent=`仅 ${r.rare}% 的人达成此结局`;
+document.getElementById('resTags').innerHTML=r.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+document.getElementById('resStats').innerHTML=Object.entries(r.stats).map(([k,v])=>`<div class="stat-row"><span>${k}</span><div class="stat-bar"><div class="stat-fill" style="--fill:${v}%;width:${v}%"></div></div><span style="color:var(--gold)">${v}</span></div>`).join('');
+document.getElementById('resDesc').textContent=r.desc;
+document.getElementById('resAnalysis').innerHTML=`<strong>▎心理学解析</strong><br><br>${r.analysis}<br><br><strong>▎你的结局</strong><br><br>${r.end}`;
+window._result=r;show('result');
+}
+function showShare(){
+const r=window._result;
+document.getElementById('cardEmoji').textContent=r.emoji;
+document.getElementById('cardTitle').textContent=r.title;
+document.getElementById('cardRank').textContent=r.rank;
+document.getElementById('cardData').textContent=`稀有度 ${r.rare}% | ${r.tags.slice(0,2).join(' · ')}`;
+document.getElementById('cardDesc').textContent=r.end.slice(0,60)+'...';
+show('share');
+}
+function copyLink(){navigator.clipboard.writeText(location.href).then(()=>alert('链接已复制，快分享给姐妹')).catch(()=>alert('复制失败，请手动复制地址栏'))}
+document.getElementById('pcount').textContent=(Math.floor(Math.random()*500000)+150000).toLocaleString();
+</script>
+</body>
+</html>
